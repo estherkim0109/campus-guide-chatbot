@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>캠퍼스 길잡이</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>캠퍼스 길잡이</h1>
+    <p>학사·장학·졸업요건을 물어보세요. 학교 문서에서 근거를 찾아 출처와 함께 답해 드려요.</p>
+  </header>
+
+  <main>
+    <section class="examples" aria-label="예시 질문">
+      <button type="button" class="chip">졸업하려면 몇 학점을 들어야 하나요?</button>
+      <button type="button" class="chip">성적 장학금을 받으려면 평점이 얼마나 되어야 하나요?</button>
+      <button type="button" class="chip">휴학은 언제까지 신청할 수 있나요?</button>
+      <button type="button" class="chip">수강 신청 정정 기간은 언제인가요?</button>
+    </section>
+
+    <form id="ask-form" class="ask">
+      <label for="question" class="sr-only">질문</label>
+      <textarea id="question" rows="2" maxlength="500" placeholder="예: 복수전공 신청 조건이 뭐예요?" required></textarea>
+      <button type="submit" id="ask-btn">질문하기</button>
+    </form>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <section id="result" class="result" hidden>
+      <h2>답변</h2>
+      <div id="answer" class="answer"></div>
+      <h2>출처</h2>
+      <ol id="sources" class="sources"></ol>
+      <p id="meta" class="meta"></p>
+    </section>
+  </main>
+
+  <footer class="foot">답변은 학교 문서를 바탕으로 AI가 만든 것이에요. 중요한 내용은 학과 사무실에 꼭 확인하세요.</footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

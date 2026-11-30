@@ -27,22 +27,28 @@
 ```
 campus-guide-chatbot/
 ├── backend/
-│   └── health/
-│       └── lambda_function.py   # /health API용 Lambda 함수
+│   ├── health/
+│   │   └── lambda_function.py   # /health API용 Lambda 함수
+│   └── chat/
+│       └── lambda_function.py   # /chat 질문 응답 Lambda (RAG)
 ├── infra/
-│   └── campus-guide-docs-read.json  # Lambda 역할에 연결한 IAM 정책
+│   ├── campus-guide-docs-read.json   # health Lambda 역할 정책 (문서 버킷 읽기)
+│   ├── campus-guide-chat-bedrock.json # chat Lambda 역할 정책 (Bedrock 검색·모델 호출)
+│   └── lambda-trust-policy.json      # Lambda 역할 신뢰 정책
 ├── docs/
-│   └── architecture.png         # 아키텍처 구성도
-├── frontend/                    # 웹 프론트엔드 (예정)
+│   ├── architecture.png         # 아키텍처 구성도
+│   └── week3/                   # 3주차 배포 가이드, 디버깅 이력서, 실행 결과
+├── frontend/                    # 질문·답변·출처 웹 화면 (S3 + CloudFront)
 └── README.md
 ```
 
 | 폴더 | 설명 |
 | --- | --- |
 | `backend/health` | 문서 버킷 접근 여부를 확인하는 헬스 체크 Lambda (`campus-guide-health`) 코드 |
-| `infra` | AWS 리소스 설정 파일. 현재는 문서 버킷 읽기 전용 IAM 정책 JSON |
-| `docs` | 아키텍처 구성도 등 프로젝트 문서 |
-| `frontend` | S3 + CloudFront로 배포할 정적 웹 페이지 (아직 비어 있음) |
+| `backend/chat` | 질문을 받아 Knowledge Base 검색 + Claude 답변 생성 후 출처와 함께 돌려주는 Lambda (`campus-guide-chat`) 코드 |
+| `infra` | Lambda 역할에 연결하는 IAM 정책 JSON (계정 ID 등은 `<ACCOUNT_ID>` 자리표시자로 두고 배포할 때 채움) |
+| `docs` | 아키텍처 구성도, 주차별 가이드와 결과 문서 |
+| `frontend` | S3 + CloudFront로 배포하는 정적 웹 화면. API 주소는 `config.js`(저장소 제외)에 설정 |
 
 ## 4. 2주차 구성 AWS 리소스
 
@@ -111,7 +117,45 @@ S3 접근 실패 시:
 }
 ```
 
-## 6. 보안 및 비용 관리
+## 6. 3주차 RAG 챗봇 MVP
+
+학생 질문 → Bedrock Knowledge Base 검색 → Claude 답변 생성 → 웹 화면에 답변과 출처 표시.
+
+| 구분 | 리소스 | 내용 |
+| --- | --- | --- |
+| Knowledge Base | `campus-guide-kb` | 문서 버킷 `raw/` 수집, Titan Text Embeddings V2, OpenSearch Serverless 벡터 저장소 |
+| IAM 역할 | `campus-guide-chat-role` | 로그 + Bedrock `Retrieve`(우리 KB만)·`RetrieveAndGenerate`·Claude 호출만 허용 |
+| Lambda | `campus-guide-chat` | Python 3.13, `RetrieveAndGenerate` 한 번으로 검색 + 생성, 출처 정리 |
+| API Gateway | `campus-guide-api` `POST /chat` | 기존 HTTP API에 라우트 추가, 호출 제한·CORS 적용 |
+| 웹 | `campus-guide-web-esther` + CloudFront | 질문 입력, 답변(문장별 출처 번호), 출처 문서·쪽수·발췌 표시 |
+
+### `POST /chat`
+
+```bash
+curl -X POST https://<api-id>.execute-api.ap-northeast-2.amazonaws.com/chat \
+  -H "Content-Type: application/json" -d '{"question": "졸업하려면 몇 학점이 필요한가요?"}'
+```
+
+```json
+{
+  "question": "졸업하려면 몇 학점이 필요한가요?",
+  "answer": "졸업하려면 130학점 이상 이수해야 합니다. ...",
+  "parts": [{ "text": "졸업하려면 130학점 이상 이수해야 합니다.", "source_ids": [1] }],
+  "sources": [{ "id": 1, "title": "졸업요건.pdf", "page": 3, "excerpt": "제10조 졸업학점은 ..." }],
+  "session_id": "...",
+  "latency_ms": 4210
+}
+```
+
+(위 응답의 학점 등 내용은 형식 예시입니다.) 문서에 근거가 없으면 지어내지 않고 "찾지 못했습니다"라고 답하도록 프롬프트에 규칙을 넣었습니다. 오류 시에는 `{"error": "안내 문구", "code": "AccessDeniedException"}` 형태로 응답하고 CloudWatch Logs에 `chat_error` 이벤트를 남깁니다.
+
+### 문서
+
+- [배포 가이드](docs/week3/README.md): 단계별 명령어와 콘솔 설정, 비용 정리 방법
+- [디버깅 이력서](docs/week3/debugging-log.md): 오류 현상, 원인, 수정 내용, 확인 결과
+- [실행 결과](docs/week3/test-results.md): 대표 질문 테스트 결과
+
+## 7. 보안 및 비용 관리
 
 | 항목 | 적용 내용 |
 | --- | --- |
@@ -122,11 +166,16 @@ S3 접근 실패 시:
 | 비밀 정보 제외 | `.gitignore`로 `.env`, `.aws/`, 자격 증명 CSV, 배포용 `*.zip` 등을 저장소에서 제외 |
 | API 호출 제한 | 초당 5회, 버스트 10회로 제한해 과도한 호출과 비용 발생 방지 |
 | 로그 보관 기간 | CloudWatch Logs 30일 보관으로 저장 비용 관리 |
+| 함수별 역할 분리 | `/chat` Lambda는 별도 역할로 Bedrock 호출만 허용, S3 직접 접근 권한 없음 |
+| 웹 버킷 비공개 | 웹 버킷은 퍼블릭 차단 유지, CloudFront(OAC)로만 접근 |
+| 주소 비공개 | 실제 API 주소는 `frontend/config.js`에만 두고 `.gitignore`로 제외 |
+| 벡터 저장소 비용 | OpenSearch Serverless는 켜 두는 동안 시간당 과금되므로 캡처·제출 후 Knowledge Base와 컬렉션 삭제 |
 
-## 7. 진행 현황
+## 8. 진행 현황
 
 | 주차 | 내용 | 상태 |
 | --- | --- | --- |
 | 1주차 | 서비스 기획 및 아키텍처 설계 | ✅ 완료 |
 | 2주차 | AWS 환경 및 개발 환경 구성 | ✅ 완료 |
-| 다음 단계 | RAG 파이프라인 구축 (Bedrock Knowledge Bases) | ⏳ 예정 |
+| 3주차 | RAG 챗봇 MVP 구현 및 디버깅 (Knowledge Base, `/chat` API, 웹 화면) | 🚧 진행 중 |
+| 다음 단계 | 문서 업로드 자동 동기화(EventBridge), 대화 기록(DynamoDB), Cognito 인증 | ⏳ 예정 |
