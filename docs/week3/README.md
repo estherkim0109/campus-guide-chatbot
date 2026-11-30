@@ -36,6 +36,8 @@ ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 echo $ACCOUNT_ID                # 12자리 숫자가 나오면 OK (어디에도 붙여넣지 마세요)
 ```
 
+> macOS 기본 셸(zsh)에서는 `$ACCOUNT_ID:role`처럼 변수 바로 뒤에 `:문자`가 오면 `:r` 같은 수식어로 해석돼 값이 깨져요. 이 가이드는 그런 곳을 `${ACCOUNT_ID}`처럼 중괄호로 감쌌으니 그대로 복사해 쓰세요.
+>
 > 터미널 창을 새로 열면 변수(`ACCOUNT_ID`, `KB_ID` 등)가 사라져요. 그때는 해당 `export`/대입 줄만 다시 실행하세요.
 
 ## 2. 문서 올리기
@@ -69,8 +71,15 @@ aws bedrock list-inference-profiles \
 - 고른 값을 변수에 넣어 둡니다. 아래는 형식 예시라 실제로 목록에 나온 값으로 바꿔 주세요.
 
 ```bash
-MODEL_ID=apac.anthropic.claude-haiku-4-5-20251001-v1:0   # ← 목록에 나온 값으로 교체
+MODEL_ID=global.anthropic.claude-haiku-4-5-20251001-v1:0   # ← 목록에 나온 값으로 교체
 ```
+
+> 서울 리전에는 Haiku 4.5의 `apac.` 프로필이 없고 `global.`만 있어요. 목록에 보여도 계정에 열리지 않은 모델은 `AccessDeniedException ... is not available for this account`가 나니, 아래처럼 한 번 호출해 보고 고르세요.
+>
+> ```bash
+> aws bedrock-runtime converse --model-id "$MODEL_ID" \
+>   --messages '[{"role":"user","content":[{"text":"안녕"}]}]' --inference-config maxTokens=20
+> ```
 
 ## 4. Knowledge Base 만들기 (콘솔)
 
@@ -133,7 +142,7 @@ zip -j /tmp/chat.zip backend/chat/lambda_function.py
 
 aws lambda create-function --function-name campus-guide-chat \
   --runtime python3.13 --handler lambda_function.lambda_handler \
-  --role arn:aws:iam::$ACCOUNT_ID:role/campus-guide-chat-role \
+  --role arn:aws:iam::${ACCOUNT_ID}:role/campus-guide-chat-role \
   --zip-file fileb:///tmp/chat.zip \
   --timeout 30 --memory-size 256 \
   --environment "Variables={KB_ID=$KB_ID,MODEL_ID=$MODEL_ID}"
@@ -170,7 +179,7 @@ API_ID=$(aws apigatewayv2 get-apis --query "Items[?Name=='campus-guide-api'].Api
 
 INTEGRATION_ID=$(aws apigatewayv2 create-integration --api-id $API_ID \
   --integration-type AWS_PROXY --payload-format-version 2.0 \
-  --integration-uri arn:aws:lambda:$AWS_REGION:$ACCOUNT_ID:function:campus-guide-chat \
+  --integration-uri arn:aws:lambda:${AWS_REGION}:${ACCOUNT_ID}:function:campus-guide-chat \
   --timeout-in-millis 30000 --query IntegrationId --output text)
 
 aws apigatewayv2 create-route --api-id $API_ID \
@@ -270,6 +279,8 @@ aws apigatewayv2 update-api --api-id $API_ID --cors-configuration \
 2. 며칠 이상 쉴 거면 지웠다가 다시 만드는 편이 싸요. 문서는 S3에 그대로 있어서 4단계(Knowledge Base 만들기 + Sync)만 다시 하면 돼요. 이때 **KB ID가 바뀌므로** Lambda 환경 변수와 5단계 정책을 새 ID로 다시 설정하세요.
 
 **정리 순서**
+
+> 4단계를 콘솔 대신 CLI로 만들었다면 역할·정책이 더 남아 있어요. [`resources.md`](resources.md)의 목록과 순서대로 지우세요.
 
 1. **Bedrock → Knowledge Bases → `campus-guide-kb` → Delete**
 2. **Knowledge Base를 지워도 OpenSearch 컬렉션은 남아요.** **Amazon OpenSearch Service → Serverless → Collections** 에서 `bedrock-knowledge-base-…` 컬렉션을 **Delete** 합니다.
