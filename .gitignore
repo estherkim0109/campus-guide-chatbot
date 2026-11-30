@@ -229,3 +229,6 @@ __marimo__/
 *accessKeys*.csv
 *.zip
 .DS_Store
+
+# 프론트엔드 설정 (실제 API 주소가 들어감)
+frontend/config.js

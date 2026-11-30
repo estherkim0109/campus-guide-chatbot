@@ -1,0 +1,31 @@
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "EmbedWithTitanV2",
+            "Effect": "Allow",
+            "Action": "bedrock:InvokeModel",
+            "Resource": "arn:aws:bedrock:ap-northeast-2::foundation-model/amazon.titan-embed-text-v2:0"
+        },
+        {
+            "Sid": "ListDocsBucket",
+            "Effect": "Allow",
+            "Action": "s3:ListBucket",
+            "Resource": "arn:aws:s3:::campus-guide-docs-esther",
+            "Condition": { "StringEquals": { "aws:ResourceAccount": "<ACCOUNT_ID>" } }
+        },
+        {
+            "Sid": "ReadRawDocs",
+            "Effect": "Allow",
+            "Action": "s3:GetObject",
+            "Resource": "arn:aws:s3:::campus-guide-docs-esther/raw/*",
+            "Condition": { "StringEquals": { "aws:ResourceAccount": "<ACCOUNT_ID>" } }
+        },
+        {
+            "Sid": "OpenSearchServerlessCollection",
+            "Effect": "Allow",
+            "Action": "aoss:APIAccessAll",
+            "Resource": "arn:aws:aoss:ap-northeast-2:<ACCOUNT_ID>:collection/<COLLECTION_ID>"
+        }
+    ]
+}
