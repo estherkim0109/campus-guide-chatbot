@@ -177,5 +177,5 @@ curl -X POST https://<api-id>.execute-api.ap-northeast-2.amazonaws.com/chat \
 | --- | --- | --- |
 | 1주차 | 서비스 기획 및 아키텍처 설계 | ✅ 완료 |
 | 2주차 | AWS 환경 및 개발 환경 구성 | ✅ 완료 |
-| 3주차 | RAG 챗봇 MVP 구현 및 디버깅 (Knowledge Base, `/chat` API, 웹 화면) | 🚧 진행 중 |
+| 3주차 | RAG 챗봇 MVP 구현 및 디버깅 (Knowledge Base, `/chat` API, 웹 화면) | ✅ 완료 |
 | 다음 단계 | 문서 업로드 자동 동기화(EventBridge), 대화 기록(DynamoDB), Cognito 인증 | ⏳ 예정 |
