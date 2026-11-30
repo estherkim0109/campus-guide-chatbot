@@ -4,9 +4,9 @@
 | --- | --- |
 | 작성자 | 김에스더 |
 | GitHub 저장소 | https://github.com/estherkim0109/campus-guide-chatbot |
-| 서비스 접속 주소 | `https://<배포 후 CloudFront 주소>.cloudfront.net` |
+| 서비스 접속 주소 | https://db42d44ecese.cloudfront.net |
 | 환경 | AWS 서울 리전(ap-northeast-2), Lambda Python 3.13, Bedrock Knowledge Bases + OpenSearch Serverless |
-| 작성 기간 | 2026-11-30 ~ 2026-  -   |
+| 작성 기간 | 2026-11-30 ~ 2026-11-30 |
 
 > 작성 요령: 오류가 날 때마다 바로 한 건씩 적어요. 오류 메시지는 **원문 그대로** 붙여 넣고, 캡처 파일 이름도 적어 두면 보고서 만들 때 편해요. 계정 ID, API 실제 주소, 키는 `<ACCOUNT_ID>`처럼 가려서 적어요.
 
@@ -19,6 +19,7 @@
 | 3 | 4. Knowledge Base 만들기 (CLI) | 벡터 인덱스 생성 요청이 계속 `403 Forbidden` | 서명된 요청에 AOSS 필수 헤더 `x-amz-content-sha256`이 없었음 | ✅ |
 | 4 | 4. Knowledge Base 만들기 (CLI) | KB 생성 시 `no such index [bedrock-knowledge-base-default-index]` | 인덱스를 만든 직후라 Bedrock 쪽에서 아직 보이지 않음 | ✅ |
 | 5 | 4. Sync | Sync가 "8개 성공, 0개 실패"인데 큰 문서 4개는 일부 쪽만 검색됨 | 계정의 Titan Embeddings V2 호출 한도가 분당 60회라 임베딩이 429로 실패, 실패한 조각만 빠진 채 `INDEXED` 처리 | ✅ (3000토큰 청킹 + 문서별 순차 수집) |
+| 6 | 8-4. CORS 허용 | CORS 설정 직후 사전 요청(OPTIONS)이 `404` | 설정이 `$default` 스테이지에 자동 배포되기 전에 확인함 | ✅ |
 
 ---
 
@@ -314,6 +315,47 @@ aws bedrock-agent ingest-knowledge-base-documents --knowledge-base-id $KB_ID --d
 
 - Sync 통계의 "실패 0개"만 믿으면 안 됨. 문서별 조각 수나 KB 로그로 실제로 다 들어갔는지 확인해야 함
 - KB 로그(CloudWatch)는 처음부터 켜 두는 것이 좋음. API 상태만으로는 문서 안에서 일부 조각이 실패한 것을 알 수 없음
+
+---
+
+## 오류 6. CORS 설정 직후 사전 요청(OPTIONS) 404
+
+| 항목 | 내용 |
+| --- | --- |
+| 발생 일시 | 2026-11-30 21:10 |
+| 단계 | 8-4. CORS 허용 |
+| 관련 리소스 | `campus-guide-api` (`$default` 스테이지) |
+
+**오류 현상**
+
+- 무엇을 했을 때: `update-api --cors-configuration`으로 CloudFront 주소를 허용한 바로 뒤, 브라우저와 같은 사전 요청을 `curl`로 보냄
+
+```
+$ curl -X OPTIONS https://<api-id>.execute-api.ap-northeast-2.amazonaws.com/chat \
+    -H "Origin: https://db42d44ecese.cloudfront.net" -H "Access-Control-Request-Method: POST" ...
+HTTP/2 404
+```
+
+**원인**
+
+- HTTP API는 CORS를 설정하면 OPTIONS 요청에 API Gateway가 직접 답함. 그런데 바뀐 설정은 `$default` 스테이지에 **자동 배포된 뒤에** 적용됨. 확인을 너무 빨리 해서 아직 예전 설정(CORS 없음, OPTIONS 라우트 없음 → 404)이 응답함
+- 확인 방법: `aws apigatewayv2 get-stages` → `LastDeploymentStatusMessage: Successfully deployed stage with deployment ID 'p9z1uc'` (12:10:37 UTC)
+
+**수정 내용**
+
+- 설정은 바꾸지 않고, 10초 뒤 같은 요청을 다시 보냄
+
+**수정 후 확인 결과**
+
+```
+HTTP/2 204
+access-control-allow-origin: https://db42d44ecese.cloudfront.net
+access-control-allow-methods: OPTIONS,POST
+access-control-allow-headers: content-type
+access-control-max-age: 300
+```
+
+- 다른 출처(`https://evil.example.com`)로 보낸 요청에는 허용 헤더가 붙지 않음 → 브라우저는 CloudFront 주소에서 온 요청만 허용
 
 ---
 

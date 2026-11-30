@@ -23,6 +23,19 @@
 - 문서는 Sync 대신 문서별 직접 수집으로 넣었음. 문서를 추가하면 Sync를 써도 되지만, 조각이 60개를 넘는 큰 문서는 다시 429가 날 수 있음
 - 답변 생성 모델(5·6단계에서 사용): `global.anthropic.claude-haiku-4-5-20251001-v1:0`
 
+| 5 | IAM 역할 | `campus-guide-chat-role` (`AWSLambdaBasicExecutionRole` + 인라인 `campus-guide-chat-bedrock`) | `arn:aws:iam::<ACCOUNT_ID>:role/campus-guide-chat-role` | 없음 |
+| 6 | Lambda | `campus-guide-chat` (Python 3.13, 30초, 256MB, `NUM_RESULTS=3`) | | 거의 0원 |
+| 6 | CloudWatch 로그 그룹 | `/aws/lambda/campus-guide-chat` (30일 보관) | | 거의 0원 |
+| 7 | API Gateway 통합·라우트 | `campus-guide-api`의 `POST /chat` (권한 문 `apigw-chat`) | 라우트 `6b9auyd` | 거의 0원 |
+
+| 8 | CloudFront OAC | `campus-guide-web-oac` | `E235UB4KT556YS` | 없음 |
+| 8 | CloudFront 배포 | `https://db42d44ecese.cloudfront.net` (기본 객체 `index.html`, HTTPS 리디렉션, PriceClass_200) | `ES8P1PDWJ41H6` | 프리 티어(월 1TB·1천만 요청) 안이면 0원 |
+| 8 | S3 버킷 정책 | `campus-guide-web-esther` (위 배포만 `s3:GetObject` 허용) | | 없음 |
+| 8 | S3 객체 | `campus-guide-web-esther/{index.html,app.js,style.css,config.js}` | | 거의 0원 |
+| 8 | API CORS 설정 | `campus-guide-api` 허용 출처 = CloudFront 주소 | | 없음 |
+
+남겨 둬도 되는 것(5~8단계)은 거의 0원이에요. 지우려면 라우트 → 통합 → Lambda → 역할 순서로 지웁니다.
+
 설정 원본: [`infra/campus-guide-kb-trust-policy.json`](../../infra/campus-guide-kb-trust-policy.json), [`infra/campus-guide-kb-policy.json`](../../infra/campus-guide-kb-policy.json), 인덱스 생성 스크립트 [`infra/create_kb_index.py`](../../infra/create_kb_index.py)
 
 ## 정리 순서
