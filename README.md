@@ -37,7 +37,10 @@ campus-guide-chatbot/
 │   └── lambda-trust-policy.json      # Lambda 역할 신뢰 정책
 ├── docs/
 │   ├── architecture.png         # 아키텍처 구성도
-│   └── week3/                   # 3주차 배포 가이드, 디버깅 이력서, 실행 결과
+│   ├── week3/                   # 3주차 배포 가이드, 디버깅 이력서, 실행 결과
+│   └── week4/                   # 4주차 모니터링 실행 안내, 캡처 목록, 보고서 템플릿
+├── scripts/
+│   └── week4/                   # 4주차 모니터링 자동 실행 스크립트
 ├── frontend/                    # 질문·답변·출처 웹 화면 (S3 + CloudFront)
 └── README.md
 ```

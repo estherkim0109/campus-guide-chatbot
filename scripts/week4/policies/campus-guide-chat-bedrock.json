@@ -1,0 +1,32 @@
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "RetrieveAndGenerate",
+            "Effect": "Allow",
+            "Action": "bedrock:RetrieveAndGenerate",
+            "Resource": "*"
+        },
+        {
+            "Sid": "RetrieveFromCampusGuideKB",
+            "Effect": "Allow",
+            "Action": "bedrock:Retrieve",
+            "Resource": "arn:aws:bedrock:ap-northeast-2:<ACCOUNT_ID>:knowledge-base/<KB_ID>"
+        },
+        {
+            "Sid": "InvokeClaudeViaInferenceProfile",
+            "Effect": "Allow",
+            "Action": [
+                "bedrock:InvokeModel",
+                "bedrock:GetInferenceProfile"
+            ],
+            "Resource": "arn:aws:bedrock:ap-northeast-2:<ACCOUNT_ID>:inference-profile/*anthropic.claude*"
+        },
+        {
+            "Sid": "InvokeClaudeFoundationModel",
+            "Effect": "Allow",
+            "Action": "bedrock:InvokeModel",
+            "Resource": "arn:aws:bedrock:*::foundation-model/anthropic.claude*"
+        }
+    ]
+}

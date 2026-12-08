@@ -22,6 +22,7 @@ The diagram is the source of truth for planned components. New code should fit i
 - `infra/`: IAM policy JSON documents attached to Lambda roles by hand. `campus-guide-docs-read.json` grants read-only access to the `campus-guide-docs-esther` bucket. `campus-guide-chat-bedrock.json` is the `/chat` role policy; it uses `<ACCOUNT_ID>`/`<KB_ID>` placeholders that are filled with `sed` at deploy time. Keep policies scoped to specific resources and never commit real account IDs.
 - `frontend/`: static web app (S3 + CloudFront). The API URL lives in `frontend/config.js`, which is gitignored; `config.example.js` is the template.
 - `docs/week3/`: deployment guide, debugging log template and test results for the week-3 MVP.
+- `docs/week4/` + `scripts/week4/`: week-4 monitoring. `week4_monitor.py` recreates the KB, sends test traffic from `docs/week4/questions.csv`, saves CloudWatch graph PNGs and Logs Insights results to `docs/week4/results/`, then always deletes the KB stack (allowlisted names + `ManagedBy=week4-script` tag). `selftest.py` runs it against a fake AWS; run it after any change. Run state goes to `.week4/` (gitignored).
 - Lambdas log structured JSON to stdout (`print(json.dumps({"event": ..., ...}, ensure_ascii=False))`) for CloudWatch, and return API Gateway proxy responses with `Content-Type: application/json; charset=utf-8`. Keep `ensure_ascii=False` so Korean text stays readable.
 
 ## Running locally
