@@ -1,0 +1,2 @@
+RUN: SUCCESS
+CLEANUP: VERIFIED (KB·컬렉션·KB 역할 모두 삭제됨)
