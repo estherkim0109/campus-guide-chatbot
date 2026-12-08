@@ -158,7 +158,22 @@ curl -X POST https://<api-id>.execute-api.ap-northeast-2.amazonaws.com/chat \
 - [디버깅 이력서](docs/week3/debugging-log.md): 오류 현상, 원인, 수정 내용, 확인 결과
 - [실행 결과](docs/week3/test-results.md): 대표 질문 테스트 결과
 
-## 7. 보안 및 비용 관리
+## 7. 4주차 서비스 모니터링 및 운영 결과
+
+`scripts/week4/run_all.sh` 하나로 KB 재생성 → 테스트 트래픽 → CloudWatch 대시보드·알람 생성 → 그래프 캡처 → KB 삭제까지 자동 실행했습니다.
+
+| 항목 | 결과 |
+| --- | --- |
+| 요청 수 | 55건 (정상 답변 48, 입력 오류 400 4, 404 1, 503 2) |
+| 응답 시간 | 평균 2.7초, p90 3.7초 (알람 기준 6초 미만 유지) |
+| 오류 | Lambda 코드 오류 0건 |
+| 답변 정확도 | 33개 중 25개(76%), 범위 밖 질문 거절 100% |
+| 발견한 문제 | 학사일정 날짜 질문 검색 실패, 같은 질문에 다른 답변, 동시 요청 시 503 (계정 Lambda 동시 실행 한도 10) |
+
+- [실행 안내](docs/week4/README.md)
+- [실행 결과 요약](docs/week4/results/summary.md)
+
+## 8. 보안 및 비용 관리
 
 | 항목 | 적용 내용 |
 | --- | --- |
@@ -174,11 +189,12 @@ curl -X POST https://<api-id>.execute-api.ap-northeast-2.amazonaws.com/chat \
 | 주소 비공개 | 실제 API 주소는 `frontend/config.js`에만 두고 `.gitignore`로 제외 |
 | 벡터 저장소 비용 | OpenSearch Serverless는 켜 두는 동안 시간당 과금되므로 캡처·제출 후 Knowledge Base와 컬렉션 삭제 |
 
-## 8. 진행 현황
+## 9. 진행 현황
 
 | 주차 | 내용 | 상태 |
 | --- | --- | --- |
 | 1주차 | 서비스 기획 및 아키텍처 설계 | ✅ 완료 |
 | 2주차 | AWS 환경 및 개발 환경 구성 | ✅ 완료 |
 | 3주차 | RAG 챗봇 MVP 구현 및 디버깅 (Knowledge Base, `/chat` API, 웹 화면) | ✅ 완료 |
-| 다음 단계 | 문서 업로드 자동 동기화(EventBridge), 대화 기록(DynamoDB), Cognito 인증 | ⏳ 예정 |
+| 4주차 | 서비스 모니터링 및 운영 결과 분석 (CloudWatch 대시보드·알람, 테스트 트래픽, 답변 품질 검토) | ✅ 완료 |
+| 다음 단계 | 문서 업로드 자동 동기화(EventBridge), 대화 기록(DynamoDB), Cognito 인증, 학사일정 표 문서 처리 개선, Lambda 동시 실행 한도 증액 | ⏳ 예정 |
